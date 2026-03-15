@@ -1,5 +1,5 @@
 # 该镜像基于 Dockerfile-pre 打包，requirements 有更新或字体文件有更新的时候需要更新该镜像
-FROM   docclean-pb-pre:20250808
+FROM   docclean-pb-pre:20250808-amd64
 
 # 换源 (使用阿里云 Ubuntu Ports 镜像)
 RUN sed -i 's@//.*archive.ubuntu.com@//mirrors.aliyun.com@g' /etc/apt/sources.list && \

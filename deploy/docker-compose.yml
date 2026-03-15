@@ -3,7 +3,8 @@ version: '3.8'
 services:
   # 现有Web服务扩展
   web:
-    image: docclean-pb:20250808
+    image: docclean-pb:20250808-amd64
+    platform: linux/amd64
     command: webserver
     ports:
       - "${WEB_PORT:-8000}:80"
@@ -101,7 +102,8 @@ services:
   # 异步任务消费者
   # 默认配置：4个消费者实例，每个实例4个并发进程，总计16个并发处理能力
   consumer:
-    image: docclean-pb:20250808
+    image: docclean-pb:20250808-amd64
+    platform: linux/amd64
     command: consumer
     depends_on:
       - mysql
