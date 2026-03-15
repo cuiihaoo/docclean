@@ -14,23 +14,23 @@ services:
       - rocketmq-namesrv
       - rocketmq-broker
     environment:
-      # 数据库配置
-      - MYSQL_HOST=${MYSQL_HOST:-mysql}
-      - MYSQL_PORT=${MYSQL_PORT:-3306}
+      # 数据库配置 (Docker 网络)
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
       - MYSQL_USER=${MYSQL_USER:-root}
       - MYSQL_PASSWORD=${MYSQL_PASSWORD}
       - MYSQL_DATABASE=${MYSQL_DATABASE}
       - MYSQL_CHARSET=${MYSQL_CHARSET:-utf8mb4}
 
-      # Redis配置
-      - REDIS_HOST=${REDIS_HOST:-redis}
-      - REDIS_PORT=${REDIS_PORT:-6379}
+      # Redis配置 (Docker 网络)
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
       - REDIS_DB=${REDIS_DB:-0}
       - REDIS_PASSWORD=${REDIS_PASSWORD}
       - REDIS_SOCKET_TIMEOUT=${REDIS_SOCKET_TIMEOUT:-5}
 
-      # RocketMQ配置
-      - ROCKETMQ_NAME_SERVER=${ROCKETMQ_NAME_SERVER:-rocketmq-namesrv:9876}
+      # RocketMQ配置 (Docker 网络)
+      - ROCKETMQ_NAME_SERVER=rocketmq-namesrv:9876
       - ROCKETMQ_PRODUCER_GROUP=${ROCKETMQ_PRODUCER_GROUP:-doc_cleaning_producer_group}
       - ROCKETMQ_CONSUMER_GROUP=${ROCKETMQ_CONSUMER_GROUP:-doc_cleaning_consumer_group}
       - ROCKETMQ_MAX_RECONSUME_TIMES=${ROCKETMQ_MAX_RECONSUME_TIMES:-3}
@@ -111,23 +111,23 @@ services:
       - rocketmq-namesrv
       - rocketmq-broker
     environment:
-      # 数据库配置
-      - MYSQL_HOST=${MYSQL_HOST:-mysql}
-      - MYSQL_PORT=${MYSQL_PORT:-3306}
+      # 数据库配置 (Docker 网络)
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
       - MYSQL_USER=${MYSQL_USER:-root}
       - MYSQL_PASSWORD=${MYSQL_PASSWORD}
       - MYSQL_DATABASE=${MYSQL_DATABASE}
       - MYSQL_CHARSET=${MYSQL_CHARSET:-utf8mb4}
 
-      # Redis配置
-      - REDIS_HOST=${REDIS_HOST:-redis}
-      - REDIS_PORT=${REDIS_PORT:-6379}
+      # Redis配置 (Docker 网络)
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
       - REDIS_DB=${REDIS_DB:-0}
       - REDIS_PASSWORD=${REDIS_PASSWORD}
       - REDIS_SOCKET_TIMEOUT=${REDIS_SOCKET_TIMEOUT:-5}
 
-      # RocketMQ配置
-      - ROCKETMQ_NAME_SERVER=${ROCKETMQ_NAME_SERVER:-rocketmq-namesrv:9876}
+      # RocketMQ配置 (Docker 网络)
+      - ROCKETMQ_NAME_SERVER=rocketmq-namesrv:9876
       - ROCKETMQ_PRODUCER_GROUP=${ROCKETMQ_PRODUCER_GROUP:-doc_cleaning_producer_group}
       - ROCKETMQ_CONSUMER_GROUP=${ROCKETMQ_CONSUMER_GROUP:-doc_cleaning_consumer_group}
       - ROCKETMQ_MAX_RECONSUME_TIMES=${ROCKETMQ_MAX_RECONSUME_TIMES:-3}
@@ -192,7 +192,7 @@ services:
       - ENABLE_FILE_LOGGING=${ENABLE_FILE_LOGGING:-true}
       - LOG_LEVEL=${LOG_LEVEL:-DEBUG}
     volumes:
-      - /data/unified-temp:/mnt/unified-temp
+      - ../data/unified-temp:/mnt/unified-temp
     deploy:
       # 消费者副本数：默认4个消费者实例
       replicas: ${CONSUMER_REPLICAS:-4}
