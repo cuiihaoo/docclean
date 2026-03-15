@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(nc -z localhost 3307)",
+      "Bash(nc -z localhost 6380)",
+      "Bash(nc -z localhost 9877)",
+      "Bash(docker build:*)",
+      "Bash(docker exec:*)",
+      "Bash(docker run:*)"
+    ]
+  }
+}

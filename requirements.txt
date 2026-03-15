@@ -1,0 +1,93 @@
+anyio==3.7.1
+asttokens==3.0.0
+certifi==2025.4.26
+cffi==1.17.1
+chardet==5.2.0
+charset-normalizer==3.4.2
+click==8.2.0
+Cython==3.1.0
+decorator==5.2.1
+easyofd==0.4.1.99
+executing==2.2.0
+fastapi==0.104.1
+fonttools==4.58.0
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.25.2
+idna==3.10
+ipython==8.23.0
+jedi==0.19.2
+joblib==1.5.0
+loguru==0.7.3
+lxml==5.4.0
+matplotlib-inline==0.1.7
+numpy==1.26.4
+opencv-python==4.11.0.86
+parso==0.8.4
+pdfminer.six==20250327
+pdfplumber==0.11.6
+pexpect==4.9.0
+pillow==11.2.1
+prompt_toolkit==3.0.51
+ptyprocess==0.7.0
+pure_eval==0.2.3
+pyasn1==0.6.1
+pycparser==2.22
+pydantic==1.10.18
+Pygments==2.19.1
+PyMuPDF==1.24.9
+PyMuPDFb==1.24.9
+pypdf==4.3.1
+PyPDF2==3.0.1
+pypdfium2==4.30.1
+python-dateutil==2.9.0.post0
+python-docx==1.1.2
+python-dotenv==1.1.0
+python-multipart==0.0.9
+reportlab==4.4.0
+requests==2.32.3
+scikit-learn==1.6.1
+scipy==1.15.3
+six==1.17.0
+sniffio==1.3.1
+stack-data==0.6.3
+starlette==0.27.0
+threadpoolctl==3.6.0
+traitlets==5.14.3
+typing_extensions==4.13.2
+tzdata==2025.2
+urllib3==2.4.0
+uvicorn==0.23.2
+wcwidth==0.2.13
+wordninja==2.0.0
+xmltodict==0.14.2
+## 支持olmocr
+zipp==3.21.0
+ftfy==6.3.1
+zstandard==0.22.0
+zstd==1.5.7
+tqdm==4.67.1
+img2pdf==0.6.1
+
+## 异步API依赖
+# 数据库相关
+sqlalchemy==1.4.53
+pymysql==1.1.1
+alembic==1.13.1
+
+# Redis缓存
+redis==4.6.0
+
+# RocketMQ消息队列
+rocketmq-client-python==2.0.0
+
+# 异步文件处理
+aiofiles==23.2.1
+
+# OSS存储支持
+oss2==2.18.4
+
+# 其他工具
+uuid==1.30
+
+# 系统监控依赖已移除 - 建议使用专业监控工具

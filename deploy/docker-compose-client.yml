@@ -1,0 +1,245 @@
+version: '3.8'
+
+# 客户端模式Docker Compose配置
+# 适用于客户已有RocketMQ集群的场景，只部署应用服务
+# 使用方法：docker-compose -f docker-compose-client.yml --env-file .env.client up -d
+
+services:
+  # Web服务 - 提供异步API接口
+  web:
+    image: docclean-pb-amd64:20250808
+    command: webserver
+    ports:
+      - "${WEB_PORT:-8000}:80"
+    depends_on:
+      - mysql
+      - redis
+    environment:
+      # 数据库配置
+      - MYSQL_HOST=${MYSQL_HOST:-mysql}
+      - MYSQL_PORT=${MYSQL_PORT:-3306}
+      - MYSQL_USER=${MYSQL_USER:-root}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - MYSQL_CHARSET=${MYSQL_CHARSET:-utf8mb4}
+
+      # Redis配置
+      - REDIS_HOST=${REDIS_HOST:-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_DB=${REDIS_DB:-0}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - REDIS_SOCKET_TIMEOUT=${REDIS_SOCKET_TIMEOUT:-5}
+
+      # RocketMQ配置 - 连接客户的外部RocketMQ集群
+      - ROCKETMQ_NAME_SERVER=${ROCKETMQ_NAME_SERVER}
+      - ROCKETMQ_PRODUCER_GROUP=${ROCKETMQ_PRODUCER_GROUP:-doc_cleaning_producer_group}
+      - ROCKETMQ_CONSUMER_GROUP=${ROCKETMQ_CONSUMER_GROUP:-doc_cleaning_consumer_group}
+      - ROCKETMQ_MAX_RECONSUME_TIMES=${ROCKETMQ_MAX_RECONSUME_TIMES:-3}
+
+      # RocketMQ ACL认证配置（如果RocketMQ启用了ACL认证）
+      - ROCKETMQ_ACCESS_KEY=${ROCKETMQ_ACCESS_KEY}
+      - ROCKETMQ_SECRET_KEY=${ROCKETMQ_SECRET_KEY}
+      - ROCKETMQ_AUTH_CHANNEL=${ROCKETMQ_AUTH_CHANNEL}
+
+      # 异步任务处理配置
+      - MAX_CONCURRENT_TASKS=${MAX_CONCURRENT_TASKS:-4}
+      - DEFAULT_TASK_TIMEOUT=${DEFAULT_TASK_TIMEOUT:-900}
+      - DEFAULT_MAX_RETRIES=${DEFAULT_MAX_RETRIES:-3}
+
+      # PDF处理进程池配置
+      - PDF_POOL_MAX_WORKERS=${PDF_POOL_MAX_WORKERS:-4}
+      - PDF_POOL_MAXTASKSPERCHILD=${PDF_POOL_MAXTASKSPERCHILD:-20}
+
+      # 文件存储配置
+      - STORAGE_TYPE=${STORAGE_TYPE:-nas}
+      - UNIFIED_TEMP_PATH=${UNIFIED_TEMP_PATH:-/mnt/unified-temp}
+
+      # OSS配置（当STORAGE_TYPE=oss时使用）
+      - OSS_ENDPOINT=${OSS_ENDPOINT}
+      - OSS_ACCESS_KEY_ID=${OSS_ACCESS_KEY_ID}
+      - OSS_ACCESS_KEY_SECRET=${OSS_ACCESS_KEY_SECRET}
+      - OSS_BUCKET_NAME=${OSS_BUCKET_NAME}
+      - OSS_BID=${OSS_BID:-default}
+
+      # 文件上传限制配置
+      - MAX_FILE_SIZE=${MAX_FILE_SIZE:-104857600}
+
+      # 图片处理配置
+      - OSS_PRESIGNED_URL_EXPIRES=${OSS_PRESIGNED_URL_EXPIRES:-3600}
+
+      # VLM模型配置
+      - VLM_API_URL=${VLM_API_URL}
+      - VLM_API_KEY=${VLM_API_KEY}
+      - VLM_MODEL_CODE=${VLM_MODEL_CODE}
+      - VLM_PROMPT_TEXT=${VLM_PROMPT_TEXT:-请详细描述这张图片的内容，包括图片中的文字、图表、数据等信息：}
+
+      # VLM并发配置
+      - VLM_MAX_WORKERS=${VLM_MAX_WORKERS:-10}
+      - VLM_REQUEST_TIMEOUT=${VLM_REQUEST_TIMEOUT:-120}
+      
+      # VLM分辨率过滤配置
+      - VLM_MIN_IMAGE_WIDTH=${VLM_MIN_IMAGE_WIDTH:-100}
+      - VLM_MIN_IMAGE_HEIGHT=${VLM_MIN_IMAGE_HEIGHT:-100}
+      - VLM_RESOLUTION_FILTER_ENABLED=${VLM_RESOLUTION_FILTER_ENABLED:-true}
+
+      # OCR模型服务配置
+      - OCR_MODEL_URL=${OCR_MODEL_URL}
+      - OCR_MODEL_KEY=${OCR_MODEL_KEY:-dummy_key}
+
+      # 文档清理器核心配置
+      - LIBREOFFICE_BIN=${LIBREOFFICE_BIN:-/usr/lib/libreoffice/program/soffice.bin}
+      - IMAGE_LOCATION=${IMAGE_LOCATION:-true}
+      - REMOVE_FORMULA=${REMOVE_FORMULA:-false}
+
+      # 标题识别配置
+      - TITLE_LENGTH_THRESHOLD=${TITLE_LENGTH_THRESHOLD:-30}
+
+      # 临时目录清理配置
+      - TEMP_CLEANUP_HOURS=${TEMP_CLEANUP_HOURS:-24}
+      
+      # 日志配置
+      - ENABLE_FILE_LOGGING=${ENABLE_FILE_LOGGING:-true}
+      - LOG_LEVEL=${LOG_LEVEL:-DEBUG}
+    volumes:
+      - /data/unified-temp:/mnt/unified-temp
+    networks:
+      - doc-cleaning-network
+
+  # 异步任务消费者
+  # 默认配置：4个消费者实例，每个实例4个并发进程，总计16个并发处理能力
+  consumer:
+    image: docclean-pb-amd64:20250808
+    command: consumer
+    depends_on:
+      - mysql
+      - redis
+    environment:
+      # 数据库配置
+      - MYSQL_HOST=${MYSQL_HOST:-mysql}
+      - MYSQL_PORT=${MYSQL_PORT:-3306}
+      - MYSQL_USER=${MYSQL_USER:-root}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - MYSQL_CHARSET=${MYSQL_CHARSET:-utf8mb4}
+
+      # Redis配置
+      - REDIS_HOST=${REDIS_HOST:-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_DB=${REDIS_DB:-0}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - REDIS_SOCKET_TIMEOUT=${REDIS_SOCKET_TIMEOUT:-5}
+
+      # RocketMQ配置 - 连接客户的外部RocketMQ集群
+      - ROCKETMQ_NAME_SERVER=${ROCKETMQ_NAME_SERVER}
+      - ROCKETMQ_PRODUCER_GROUP=${ROCKETMQ_PRODUCER_GROUP:-doc_cleaning_producer_group}
+      - ROCKETMQ_CONSUMER_GROUP=${ROCKETMQ_CONSUMER_GROUP:-doc_cleaning_consumer_group}
+      - ROCKETMQ_MAX_RECONSUME_TIMES=${ROCKETMQ_MAX_RECONSUME_TIMES:-3}
+
+      # RocketMQ ACL认证配置（如果RocketMQ启用了ACL认证）
+      - ROCKETMQ_ACCESS_KEY=${ROCKETMQ_ACCESS_KEY}
+      - ROCKETMQ_SECRET_KEY=${ROCKETMQ_SECRET_KEY}
+      - ROCKETMQ_AUTH_CHANNEL=${ROCKETMQ_AUTH_CHANNEL}
+
+      # 异步任务处理配置
+      - MAX_CONCURRENT_TASKS=${MAX_CONCURRENT_TASKS:-4}
+      - DEFAULT_TASK_TIMEOUT=${DEFAULT_TASK_TIMEOUT:-900}
+      - DEFAULT_MAX_RETRIES=${DEFAULT_MAX_RETRIES:-3}
+
+      # PDF处理进程池配置
+      - PDF_POOL_MAX_WORKERS=${PDF_POOL_MAX_WORKERS:-4}
+      - PDF_POOL_MAXTASKSPERCHILD=${PDF_POOL_MAXTASKSPERCHILD:-20}
+
+      # 文件存储配置
+      - STORAGE_TYPE=${STORAGE_TYPE:-nas}
+      - UNIFIED_TEMP_PATH=${UNIFIED_TEMP_PATH:-/mnt/unified-temp}
+
+      # OSS配置（当STORAGE_TYPE=oss时使用）
+      - OSS_ENDPOINT=${OSS_ENDPOINT}
+      - OSS_ACCESS_KEY_ID=${OSS_ACCESS_KEY_ID}
+      - OSS_ACCESS_KEY_SECRET=${OSS_ACCESS_KEY_SECRET}
+      - OSS_BUCKET_NAME=${OSS_BUCKET_NAME}
+      - OSS_BID=${OSS_BID:-default}
+
+      # 文件上传限制配置
+      - MAX_FILE_SIZE=${MAX_FILE_SIZE:-104857600}
+
+      # 图片处理配置
+      - OSS_PRESIGNED_URL_EXPIRES=${OSS_PRESIGNED_URL_EXPIRES:-3600}
+
+      # VLM模型配置
+      - VLM_API_URL=${VLM_API_URL}
+      - VLM_API_KEY=${VLM_API_KEY}
+      - VLM_MODEL_CODE=${VLM_MODEL_CODE}
+      - VLM_PROMPT_TEXT=${VLM_PROMPT_TEXT:-请详细描述这张图片的内容，包括图片中的文字、图表、数据等信息：}
+
+      # VLM并发配置
+      - VLM_MAX_WORKERS=${VLM_MAX_WORKERS:-10}
+      - VLM_REQUEST_TIMEOUT=${VLM_REQUEST_TIMEOUT:-120}
+      
+      # VLM分辨率过滤配置
+      - VLM_MIN_IMAGE_WIDTH=${VLM_MIN_IMAGE_WIDTH:-100}
+      - VLM_MIN_IMAGE_HEIGHT=${VLM_MIN_IMAGE_HEIGHT:-100}
+      - VLM_RESOLUTION_FILTER_ENABLED=${VLM_RESOLUTION_FILTER_ENABLED:-true}
+
+      # OCR模型服务配置
+      - OCR_MODEL_URL=${OCR_MODEL_URL}
+      - OCR_MODEL_KEY=${OCR_MODEL_KEY:-dummy_key}
+
+      # 文档清理器核心配置
+      - LIBREOFFICE_BIN=${LIBREOFFICE_BIN:-/usr/lib/libreoffice/program/soffice.bin}
+      - IMAGE_LOCATION=${IMAGE_LOCATION:-true}
+      - REMOVE_FORMULA=${REMOVE_FORMULA:-false}
+
+      # 标题识别配置
+      - TITLE_LENGTH_THRESHOLD=${TITLE_LENGTH_THRESHOLD:-30}
+
+      # 临时目录清理配置
+      - TEMP_CLEANUP_HOURS=${TEMP_CLEANUP_HOURS:-24}
+      
+      # 日志配置
+      - ENABLE_FILE_LOGGING=${ENABLE_FILE_LOGGING:-true}
+      - LOG_LEVEL=${LOG_LEVEL:-DEBUG}
+    volumes:
+      - /data/unified-temp:/mnt/unified-temp
+    deploy:
+      # 消费者副本数：默认4个消费者实例
+      replicas: ${CONSUMER_REPLICAS:-4}
+    networks:
+      - doc-cleaning-network
+
+  # MySQL 8.0 数据库
+  mysql:
+    image: mysql:${MYSQL_VERSION:-8.0}
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_CHARACTER_SET_SERVER: ${MYSQL_CHARSET:-utf8mb4}
+      MYSQL_COLLATION_SERVER: ${MYSQL_COLLATION:-utf8mb4_unicode_ci}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    ports:
+      - "${MYSQL_EXTERNAL_PORT:-3306}:3306"
+    command: --default-authentication-plugin=mysql_native_password
+    networks:
+      - doc-cleaning-network
+
+  # Redis 缓存
+  redis:
+    image: redis:${REDIS_VERSION:-4.0-alpine}
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_EXTERNAL_PORT:-6379}:6379"
+    command: redis-server --appendonly yes ${REDIS_PASSWORD:+--requirepass $REDIS_PASSWORD}
+    networks:
+      - doc-cleaning-network
+
+volumes:
+  mysql_data:
+  redis_data:
+
+networks:
+  doc-cleaning-network:
+    external: true
+    name: deploy_doc-cleaning-network

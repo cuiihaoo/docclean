@@ -1,0 +1,26 @@
+{
+  "name": "doc-cleaning",
+  "dockerComposeFile": "../doc-dev/docker-compose.yaml",
+  "service": "doc-cleaning-dev",
+  "workspaceFolder": "/home/xyz10/barn",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode-remote.remote-containers",
+        "ms-python.python",
+        "usernamehw.errorlens",
+        "ms-python.black-formatter",
+        "charliermarsh.ruff",
+        "maciejdems.add-to-gitignore",
+        "njpwerner.autodocstring",
+        "jinliming2.vscode-go-template"
+      ]
+    }
+  }
+  // "extensions": [
+  //   "ms-vscode-remote.remote-containers"
+  // ],
+  //  "remoteEnv": {
+  //   "COMPOSE_PROJECT_NAME":"doc-cleaning-dev"
+  //  }
+}

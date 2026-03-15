@@ -1,0 +1,88 @@
+FROM ubuntu:22.04
+
+# 配置OS源 (使用阿里云 Ubuntu Ports 镜像，支持 arm64)
+RUN sed -i 's@//.*archive.ubuntu.com@//mirrors.aliyun.com@g' /etc/apt/sources.list && \
+    sed -i 's@//ports.ubuntu.com@//mirrors.aliyun.com@g' /etc/apt/sources.list && \
+    sed -i 's/security.ubuntu.com/mirrors.aliyun.com/g' /etc/apt/sources.list
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# 安装libreoffice和基础依赖
+RUN apt-get update && \
+    apt-get install -y libreoffice build-essential zlib1g zlib1g-dev libbz2-dev libncurses5-dev libreadline-dev libssl-dev libffi-dev libsqlite3-dev liblzma-dev && \
+    apt-get install -y curl vim iputils-ping git telnet openssh-server && \
+    apt-get install -y gcc python3-dev && \
+    rm -rf /var/lib/apt/lists/*
+
+# 安装olmocr依赖
+RUN apt-get update && \
+    apt-get install -y poppler-utils ttf-mscorefonts-installer msttcorefonts fonts-crosextra-caladea fonts-crosextra-carlito gsfonts lcdf-typetools && \
+    rm -rf /var/lib/apt/lists/*
+
+# 安装中文环境支持
+RUN apt-get update && \
+    apt-get install -y language-pack-zh-hans && \
+    rm -rf /var/lib/apt/lists/*
+
+# 安装中文字体
+RUN apt-get update && \
+    apt-get install -y fonts-cwtex-fs fonts-cwtex-heib fonts-cwtex-kai fonts-cwtex-ming fonts-cwtex-yen && \
+    apt-get install -y fonts-arphic-bkai00mp fonts-arphic-bsmi00lp fonts-arphic-gbsn00lp fonts-arphic-gkai00mp fonts-arphic-ukai fonts-arphic-uming fonts-cns11643-kai fonts-cns11643-sung fonts-moe-standard-kai fonts-moe-standard-song fonts-wqy-zenhei xfonts-intl-chinese xfonts-intl-chinese-big && \
+    apt-get install -y fonts-noto-cjk fonts-noto-cjk-extra latex-cjk-chinese-arphic-bkai00mp latex-cjk-chinese-arphic-bsmi00lp latex-cjk-chinese-arphic-gbsn00lp latex-cjk-chinese-arphic-gkai00mp latex-cjk-japanese-wadalab && \
+    rm -rf /var/lib/apt/lists/*
+
+# 设置中文编码环境
+RUN echo "export LC_ALL=zh_CN.utf8" >> /root/.bashrc && \
+    echo "export LANG=zh_CN.utf8" >> /root/.bashrc
+
+# 安装pyenv
+ENV PYENV_ROOT="/root/.pyenv"
+RUN curl https://pyenv.run | bash
+
+# 设置 pyenv 环境变量
+ENV PATH="${PYENV_ROOT}/bin:${PATH}"
+RUN echo 'eval "$(pyenv init --path)"' >> /root/.bashrc
+
+# 配置python环境 - 下载 Python 源码到缓存
+RUN mkdir -p ${PYENV_ROOT}/cache && \
+    cd ${PYENV_ROOT}/cache && \
+    curl -LO https://registry.npmmirror.com/-/binary/python/3.11.11/Python-3.11.11.tar.xz
+
+# 安装 Python 3.11.11
+RUN ${PYENV_ROOT}/bin/pyenv install 3.11.11 && \
+    ${PYENV_ROOT}/bin/pyenv global 3.11.11
+
+ENV SHELL=/bin/bash
+
+# 清理 apt 缓存
+RUN apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+RUN mkdir -p /var/run/sshd && chmod 0755 /var/run/sshd
+RUN sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
+
+
+ENV PROJECT_HOME=/workspace
+WORKDIR ${PROJECT_HOME}
+# # # * upgrade pip
+ARG PROXY_PYPI='https://mirrors.aliyun.com/pypi/simple/'
+RUN /root/.pyenv/versions/3.11.11/bin/pip config set global.index-url ${PROXY_PYPI}
+
+# 安装 RocketMQ C++ 客户端
+COPY ./rocketmq-client-cpp-2.0.0.amd64.deb ${PROJECT_HOME}/
+RUN dpkg -i ${PROJECT_HOME}/rocketmq-client-cpp-2.0.0.amd64.deb || apt-get install -f -y
+
+COPY ./requirements.txt ${PROJECT_HOME}/
+RUN /root/.pyenv/versions/3.11.11/bin/pip install -r ${PROJECT_HOME}/requirements.txt
+
+# 手动安装字体
+COPY ./fonts/new_fonts /usr/share/fonts/
+COPY ./fonts/win /usr/share/fonts/
+RUN fc-cache -f -v
+
+ENV WEBSERVER_HOME=${PROJECT_HOME}/app
+
+COPY ./deploy/docker-entrypoint.sh /k8s/
+RUN chmod +x /k8s/docker-entrypoint.sh
+
+ENTRYPOINT ["/k8s/docker-entrypoint.sh"]
+WORKDIR ${PROJECT_HOME}

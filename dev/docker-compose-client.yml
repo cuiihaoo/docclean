@@ -1,0 +1,46 @@
+version: '3.8'
+
+# 开发环境客户端模式依赖服务配置
+# 适用于本地开发连接外部RocketMQ集群的场景，只部署基础依赖服务（MySQL、Redis）
+# 用于为本地Python开发环境提供基础依赖服务支持
+# 使用方法：docker-compose -f dev/docker-compose-client.yml --env-file .env.client up -d
+
+services:
+
+  # MySQL 8.0 开发数据库
+  mysql-dev:
+    image: mysql:${MYSQL_VERSION:-8.0}
+    container_name: mysql-dev
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_CHARACTER_SET_SERVER: ${MYSQL_CHARSET:-utf8mb4}
+      MYSQL_COLLATION_SERVER: ${MYSQL_COLLATION:-utf8mb4_unicode_ci}
+    volumes:
+      - mysql_dev_data:/var/lib/mysql
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    ports:
+      - "${MYSQL_EXTERNAL_PORT:-3307}:3306"
+    command: --default-authentication-plugin=mysql_native_password
+    networks:
+      - doc-cleaning-dev-network
+
+  # Redis 4.0 开发缓存
+  redis-dev:
+    image: redis:${REDIS_VERSION:-4.0-alpine}
+    container_name: redis-dev
+    volumes:
+      - redis_dev_data:/data
+    ports:
+      - "${REDIS_EXTERNAL_PORT:-6380}:6379"
+    command: redis-server --appendonly yes ${REDIS_PASSWORD:+--requirepass $REDIS_PASSWORD}
+    networks:
+      - doc-cleaning-dev-network
+
+volumes:
+  mysql_dev_data:
+  redis_dev_data:
+
+networks:
+  doc-cleaning-dev-network:
+    driver: bridge

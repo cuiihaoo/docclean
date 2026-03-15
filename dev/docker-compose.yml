@@ -1,0 +1,85 @@
+version: '3.8'
+
+# 开发环境依赖服务配置
+# 此文件只包含依赖服务（MySQL、Redis、RocketMQ），不包含应用服务
+# 用于为本地Python开发环境提供依赖服务支持
+
+services:
+
+  # MySQL 8.0 开发数据库
+  mysql-dev:
+    image: mysql:8.0
+    container_name: mysql-dev
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: doc_cleaning_dev
+      MYSQL_CHARACTER_SET_SERVER: utf8mb4
+      MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
+    volumes:
+      - mysql_dev_data:/var/lib/mysql
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    ports:
+      - "${MYSQL_EXTERNAL_PORT:-3307}:3306"
+    command: --default-authentication-plugin=mysql_native_password
+    networks:
+      - doc-cleaning-dev-network
+
+  # Redis 4.0 开发缓存
+  redis-dev:
+    image: redis:4.0-alpine
+    container_name: redis-dev
+    volumes:
+      - redis_dev_data:/data
+    ports:
+      - "${REDIS_EXTERNAL_PORT:-6380}:6379"
+    command: redis-server --appendonly yes
+    networks:
+      - doc-cleaning-dev-network
+
+  # RocketMQ NameServer 开发环境
+  rocketmq-namesrv-dev:
+    image: apache/rocketmq:4.7.1
+    container_name: rocketmq-namesrv-dev
+    ports:
+      - "${ROCKETMQ_NAMESRV_PORT:-9877}:9876"
+    environment:
+      - JAVA_OPT_EXT=-server -Xms256m -Xmx256m
+    command: sh mqnamesrv
+    networks:
+      - doc-cleaning-dev-network
+
+  # RocketMQ Broker 开发环境
+  rocketmq-broker-dev:
+    image: apache/rocketmq:4.7.1
+    container_name: rocketmq-broker-dev
+    ports:
+      - "${ROCKETMQ_BROKER_PORT:-10910}:10909"
+    depends_on:
+      - rocketmq-namesrv-dev
+    environment:
+      - NAMESRV_ADDR=rocketmq-namesrv-dev:9876
+      - JAVA_OPT_EXT=-server -Xms256m -Xmx256m
+    command: sh mqbroker -n rocketmq-namesrv-dev:9876
+    networks:
+      - doc-cleaning-dev-network
+
+  # RocketMQ Console 开发环境 (可选，用于管理界面)
+  rocketmq-console-dev:
+    image: styletang/rocketmq-console-ng:latest
+    container_name: rocketmq-console-dev
+    ports:
+      - "${ROCKETMQ_CONSOLE_PORT:-8081}:8080"
+    depends_on:
+      - rocketmq-namesrv-dev
+    environment:
+      - JAVA_OPTS=-Drocketmq.namesrv.addr=rocketmq-namesrv-dev:9876 -Dcom.rocketmq.sendMessageWithVIPChannel=false
+    networks:
+      - doc-cleaning-dev-network
+
+volumes:
+  mysql_dev_data:
+  redis_dev_data:
+
+networks:
+  doc-cleaning-dev-network:
+    driver: bridge
